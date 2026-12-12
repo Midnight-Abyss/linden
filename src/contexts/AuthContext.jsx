@@ -1,106 +1,127 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
-const AuthContext = createContext({})
+const AuthContext = createContext(null);
 
 export const useAuth = () => {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
-  }
-  return context
-}
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
+  return context;
+};
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null)
-  const [userProfile, setUserProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [profileLoading, setProfileLoading] = useState(false)
+  const [user, setUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
 
-  // Isolated async operations - never called from auth callbacks
-  const profileOperations = {
-    async load(userId) {
-      if (!userId) return
-      setProfileLoading(true)
-      try {
-        const { data, error } = await supabase?.from('user_profiles')?.select('*')?.eq('id', userId)?.single()
-        if (!error) setUserProfile(data)
-      } catch (error) {
-        console.error('Profile load error:', error)
-      } finally {
-        setProfileLoading(false)
-      }
-    },
-
-    clear() {
-      setUserProfile(null)
-      setProfileLoading(false)
+  const loadProfile = async (userId) => {
+    if (!userId) {
+      setUserProfile(null);
+      return;
     }
-  }
-
-  // Auth state handlers - PROTECTED from async modification
-  const authStateHandlers = {
-    // This handler MUST remain synchronous - Supabase requirement
-    onChange: (event, session) => {
-      setUser(session?.user ?? null)
-      setLoading(false)
-      
-      if (session?.user) {
-        profileOperations?.load(session?.user?.id) // Fire-and-forget
-      } else {
-        profileOperations?.clear()
-      }
+    setProfileLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .select('id,email,full_name,role,is_active,created_at,updated_at')
+        .eq('id', userId)
+        .single();
+      if (error) throw error;
+      setUserProfile(data);
+    } catch (error) {
+      console.error('Profile load error:', error);
+      setUserProfile(null);
+    } finally {
+      setProfileLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    // Initial session check
-    supabase?.auth?.getSession()?.then(({ data: { session } }) => {
-      authStateHandlers?.onChange(null, session)
-    })
+    let active = true;
 
-    // CRITICAL: This must remain synchronous
-    const { data: { subscription } } = supabase?.auth?.onAuthStateChange(
-      authStateHandlers?.onChange
-    )
+    const applySession = (session) => {
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      setLoading(false);
+      if (nextUser) {
+        // Defer Supabase queries until after its synchronous auth callback returns.
+        setTimeout(() => {
+          if (active) void loadProfile(nextUser.id);
+        }, 0);
+      } else {
+        setUserProfile(null);
+        setProfileLoading(false);
+      }
+    };
 
-    return () => subscription?.unsubscribe()
-  }, [])
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => applySession(session)
+    );
 
-  // Auth methods
+    supabase.auth.getSession()
+      .then(({ data: { session }, error }) => {
+        if (!active) return;
+        if (error) console.error('Session restore error:', error);
+        applySession(session);
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.error('Session restore error:', error);
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   const signIn = async (email, password) => {
-    try {
-      const { data, error } = await supabase?.auth?.signInWithPassword({ email, password })
-      return { data, error }
-    } catch (error) {
-      return { error: { message: 'Network error. Please try again.' } }
-    }
-  }
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    return { data, error };
+  };
+
+  const signUp = async (email, password, metadata = {}) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: typeof metadata.full_name === 'string' ? metadata.full_name : ''
+        }
+      }
+    });
+    return { data, error };
+  };
 
   const signOut = async () => {
-    try {
-      const { error } = await supabase?.auth?.signOut()
-      if (!error) {
-        setUser(null)
-        profileOperations?.clear()
-      }
-      return { error }
-    } catch (error) {
-      return { error: { message: 'Network error. Please try again.' } }
+    const { error } = await supabase.auth.signOut();
+    if (!error) {
+      setUser(null);
+      setUserProfile(null);
     }
-  }
+    return { error };
+  };
 
-  const updateProfile = async (updates) => {
-    if (!user) return { error: { message: 'No user logged in' } }
-    
-    try {
-      const { data, error } = await supabase?.from('user_profiles')?.update(updates)?.eq('id', user?.id)?.select()?.single()
-      if (!error) setUserProfile(data)
-      return { data, error }
-    } catch (error) {
-      return { error: { message: 'Network error. Please try again.' } }
+  const updateProfile = async (updates = {}) => {
+    if (!user) return { error: { message: 'No user logged in' } };
+    const keys = Object.keys(updates);
+    if (keys.some((key) => key !== 'full_name') ||
+        (updates.full_name !== undefined && typeof updates.full_name !== 'string')) {
+      return { error: { message: 'Only the profile full_name field can be changed here.' } };
     }
-  }
+
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .update({ full_name: updates.full_name })
+      .eq('id', user.id)
+      .select('id,email,full_name,role,is_active,created_at,updated_at')
+      .single();
+
+    if (!error) setUserProfile(data);
+    return { data, error };
+  };
 
   const value = {
     user,
@@ -108,14 +129,12 @@ export const AuthProvider = ({ children }) => {
     loading,
     profileLoading,
     signIn,
+    signUp,
     signOut,
     updateProfile,
-    isAuthenticated: !!user
-  }
+    refreshProfile: () => loadProfile(user?.id),
+    isAuthenticated: Boolean(user)
+  };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
-}
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
