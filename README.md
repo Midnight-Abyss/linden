@@ -84,7 +84,7 @@ The database test suite exercises lead ownership, authorized reassignment, role 
 
 ## Status
 
-This is an actively evolving project. The build is checked in GitHub Actions; database integration and RLS behavior should also be tested against a local Supabase instance before deployment.
+This is an actively evolving project. GitHub Actions checks the production build and boots a clean local Supabase stack to run the database migrations and pgTAP RLS/security regression suite. Review and apply migrations to a staging project before production deployment.
 
 
 ## Engineering roadmap
