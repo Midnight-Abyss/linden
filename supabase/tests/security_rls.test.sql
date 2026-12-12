@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(5);
+SELECT plan(8);
 
 -- Create isolated identities and fixtures as the migration/test administrator.
 INSERT INTO auth.users (
@@ -70,13 +70,37 @@ SELECT is(
     'The original creator remains unchanged'
 );
 
-SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+
+SELECT lives_ok(
+    $UPDATE public.leads
+      SET assigned_to = '10000000-0000-4000-8000-000000000003'
+      WHERE id = '30000000-0000-4000-8000-000000000001'$,
+    'The original creator may reassign the lead'
+);
+
+SELECT is(
+    (SELECT assigned_to::text FROM public.leads
+      WHERE id = '30000000-0000-4000-8000-000000000001'),
+    '10000000-0000-4000-8000-000000000003',
+    'The authorized reassignment is persisted'
+);
+
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+
+SELECT throws_ok(
+    $UPDATE public.user_profiles SET role = 'admin'
+      WHERE id = '10000000-0000-4000-8000-000000000002'$,
+    'P0001',
+    'Profile privilege fields can only be changed by a trusted administrator',
+    'An authenticated user cannot promote their own profile'
+);
 
 SELECT is(
     (SELECT count(*)::integer FROM public.leads
       WHERE id = '30000000-0000-4000-8000-000000000001'),
     0,
-    'An unrelated authenticated user cannot read the lead'
+    'A former assignee cannot read the lead after reassignment'
 );
 
 SELECT * FROM finish();
