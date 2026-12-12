@@ -2,7 +2,6 @@ BEGIN;
 
 SELECT plan(8);
 
--- Create isolated identities and fixtures as the migration/test administrator.
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
     email_confirmed_at, created_at, updated_at,
@@ -39,7 +38,7 @@ SELECT set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 
 SELECT throws_ok(
-    $$$$UPDATE public.leads
+    $$UPDATE public.leads
       SET created_by = '10000000-0000-4000-8000-000000000002'
       WHERE id = '30000000-0000-4000-8000-000000000001'$$,
     'P0001',
@@ -73,7 +72,7 @@ SELECT is(
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 
 SELECT lives_ok(
-    $UPDATE public.leads
+    $$UPDATE public.leads
       SET assigned_to = '10000000-0000-4000-8000-000000000003'
       WHERE id = '30000000-0000-4000-8000-000000000001'$$,
     'The original creator may reassign the lead'
