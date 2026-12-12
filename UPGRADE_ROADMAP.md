@@ -1,0 +1,35 @@
+# Mini CRM Upgrade Roadmap
+
+## Objective
+Make the CRM's identity, tenant isolation and customer lifecycle reliable before expanding collaboration features.
+
+## Priority map (each tier ordered easiest → hardest)
+
+### P0 — Identity and data isolation
+1. Keep role assignment server-side and protect profile privilege fields with database triggers/RLS. **Existing migration in place.**
+2. Prevent stale profile requests from crossing login/logout sessions. **Done.**
+3. Keep service-role credentials server-only and use only public anon credentials in browser configuration.
+4. Verify every customer, lead and activity query is tenant-scoped at the database policy layer.
+
+### P1 — Verification and auditability
+1. Add automated tests for signup, login, logout, refresh and profile-loading races.
+2. Add local Supabase integration tests for RLS, role escalation and cross-user CRUD.
+3. Add append-only activity/audit events for sensitive profile and customer changes.
+4. Add pagination, consistent error contracts and retry-safe mutations.
+
+### P2 — Workflow completeness
+1. Add invitation-based team onboarding and trusted admin role management.
+2. Add customer/lead import validation and export audit.
+3. Add configurable retention, deletion and consent workflows.
+4. Add reliable notifications and task/reminder workflows.
+
+### P3 — Scale and integrations
+1. Add tenant-aware reporting and team-level access.
+2. Add CRM integrations through server-side adapters.
+3. Add offline-friendly/mobile workflows with conflict resolution.
+
+## Non-linear implementation workflow
+Complete a security slice with both frontend and database tests. If a local Supabase dependency blocks integration testing, continue UI-level and static policy tests without claiming RLS is verified.
+
+## Exit criteria
+Cross-user data access is denied by RLS, privilege changes are server-controlled, session transitions are race-safe, and sensitive operations are auditable.
