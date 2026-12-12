@@ -10,11 +10,12 @@ Make the CRM's identity, tenant isolation and customer lifecycle reliable before
 2. Prevent stale profile requests from crossing login/logout sessions. **Done.**
 3. Keep service-role credentials server-only and use only public anon credentials in browser configuration.
 4. Verify every customer, lead and activity query is tenant-scoped at the database policy layer.
-5. Prevent assigned users from changing lead ownership or reassigning leads; permit reassignment only by the original creator. **Migration and RLS regression tests added.**
+5. Prevent assigned users from changing lead ownership or reassigning leads; permit reassignment only by the original creator. **Migration and RLS regression tests pass in CI.**
+6. Repair the original signup trigger migration's malformed PL/pgSQL delimiter so clean database bootstrap is reproducible. **Fixed and verified by the local Supabase CI job.**
 
 ### P1 — Verification and auditability
 1. Add automated tests for signup, login, logout, refresh and profile-loading races.
-2. Add local Supabase integration tests for RLS, role escalation and cross-user CRUD. **Initial pgTAP coverage and CI job added; verify the first hosted run before treating this gate as complete.**
+2. Add local Supabase integration tests for RLS, role escalation and cross-user CRUD. **Initial pgTAP coverage runs in CI and passes against a clean local Supabase stack.**
 3. Add append-only activity/audit events for sensitive profile and customer changes.
 4. Add pagination, consistent error contracts and retry-safe mutations.
 
