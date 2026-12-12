@@ -9,26 +9,24 @@ import CustomerManagement from './pages/customer-management';
 import CustomerDetails from './pages/customer-details';
 import LeadManagement from './pages/lead-management';
 import RegisterPage from './pages/register';
+import ProtectedRoute from './components/ProtectedRoute';
 
-const Routes = () => {
-  return (
-    <BrowserRouter>
-      <ErrorBoundary>
+const Routes = () => (
+  <BrowserRouter>
+    <ErrorBoundary>
       <ScrollToTop />
       <RouterRoutes>
-        {/* Define your route here */}
-        <Route path="/" element={<CustomerDetails />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/customer-management" element={<CustomerManagement />} />
-        <Route path="/customer-details" element={<CustomerDetails />} />
-        <Route path="/lead-management" element={<LeadManagement />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/" element={<ProtectedRoute><CustomerDetails /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/customer-management" element={<ProtectedRoute><CustomerManagement /></ProtectedRoute>} />
+        <Route path="/customer-details" element={<ProtectedRoute><CustomerDetails /></ProtectedRoute>} />
+        <Route path="/lead-management" element={<ProtectedRoute><LeadManagement /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </RouterRoutes>
-      </ErrorBoundary>
-    </BrowserRouter>
-  );
-};
+    </ErrorBoundary>
+  </BrowserRouter>
+);
 
 export default Routes;
