@@ -48,12 +48,21 @@ A React-based customer and lead management application backed by Supabase.
 
 6. Create users through the registration flow or a trusted administrator process. New registrations receive the least-privilege `member` role.
 
-## Build
+## Build and database security tests
 
 ```bash
 npm run build
 npm run serve
 ```
+
+To run the database migrations and RLS regression suite locally, install Docker and the Supabase CLI, then run:
+
+```bash
+supabase start -x studio,mailpit,storage-api,imgproxy,edge-runtime,logflare,vector
+supabase test db
+```
+
+The database test suite exercises lead ownership, authorized reassignment, role escalation prevention, and cross-user visibility against a local Supabase/Postgres instance. GitHub Actions runs this suite alongside the frontend build.
 
 ## Security model
 
