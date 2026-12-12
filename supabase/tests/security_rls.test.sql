@@ -39,7 +39,7 @@ SELECT set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 
 SELECT throws_ok(
-    $$$UPDATE public.leads
+    $$$$UPDATE public.leads
       SET created_by = '10000000-0000-4000-8000-000000000002'
       WHERE id = '30000000-0000-4000-8000-000000000001'$$,
     'P0001',
