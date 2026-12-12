@@ -1,0 +1,83 @@
+BEGIN;
+
+SELECT plan(5);
+
+-- Create isolated identities and fixtures as the migration/test administrator.
+INSERT INTO auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at,
+    raw_user_meta_data, raw_app_meta_data, is_sso_user, is_anonymous
+) VALUES
+    ('10000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000',
+     'authenticated', 'authenticated', 'rls-owner@example.test', '', now(), now(), now(),
+     '{"full_name":"RLS Owner"}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb, false, false),
+    ('10000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000',
+     'authenticated', 'authenticated', 'rls-assignee@example.test', '', now(), now(), now(),
+     '{"full_name":"RLS Assignee"}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb, false, false),
+    ('10000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000',
+     'authenticated', 'authenticated', 'rls-outsider@example.test', '', now(), now(), now(),
+     '{"full_name":"RLS Outsider"}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb, false, false);
+
+INSERT INTO public.customers (id, name, created_by)
+VALUES (
+    '20000000-0000-4000-8000-000000000001',
+    'RLS policy fixture',
+    '10000000-0000-4000-8000-000000000001'
+);
+
+INSERT INTO public.leads (id, customer_id, title, created_by, assigned_to)
+VALUES (
+    '30000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    'RLS ownership fixture',
+    '10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002'
+);
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+
+SELECT throws_ok(
+    $$UPDATE public.leads
+      SET created_by = '10000000-0000-4000-8000-000000000002'
+      WHERE id = '30000000-0000-4000-8000-000000000001'$$,
+    'P0001',
+    'Lead creator cannot be changed',
+    'An assignee cannot take ownership of a lead'
+);
+
+SELECT throws_ok(
+    $$UPDATE public.leads
+      SET assigned_to = '10000000-0000-4000-8000-000000000003'
+      WHERE id = '30000000-0000-4000-8000-000000000001'$$,
+    'P0001',
+    'Only the lead creator may reassign a lead',
+    'An assignee cannot reassign a lead'
+);
+
+SELECT lives_ok(
+    $$UPDATE public.leads
+      SET status = 'contacted'
+      WHERE id = '30000000-0000-4000-8000-000000000001'$$,
+    'An assignee may update permitted lead business fields'
+);
+
+SELECT is(
+    (SELECT created_by::text FROM public.leads
+      WHERE id = '30000000-0000-4000-8000-000000000001'),
+    '10000000-0000-4000-8000-000000000001',
+    'The original creator remains unchanged'
+);
+
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.leads
+      WHERE id = '30000000-0000-4000-8000-000000000001'),
+    0,
+    'An unrelated authenticated user cannot read the lead'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
