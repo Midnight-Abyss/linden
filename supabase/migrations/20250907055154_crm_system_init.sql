@@ -84,7 +84,7 @@ RETURNS TRIGGER
 SECURITY DEFINER
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
-AS $
+AS $$
 BEGIN
     INSERT INTO public.user_profiles (id, email, full_name, role)
     VALUES (
