@@ -39,7 +39,7 @@ SELECT set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 
 SELECT throws_ok(
-    $$UPDATE public.leads
+    $$$UPDATE public.leads
       SET created_by = '10000000-0000-4000-8000-000000000002'
       WHERE id = '30000000-0000-4000-8000-000000000001'$$,
     'P0001',
@@ -75,7 +75,7 @@ SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001
 SELECT lives_ok(
     $UPDATE public.leads
       SET assigned_to = '10000000-0000-4000-8000-000000000003'
-      WHERE id = '30000000-0000-4000-8000-000000000001'$,
+      WHERE id = '30000000-0000-4000-8000-000000000001'$$,
     'The original creator may reassign the lead'
 );
 
@@ -89,8 +89,8 @@ SELECT is(
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 
 SELECT throws_ok(
-    $UPDATE public.user_profiles SET role = 'admin'
-      WHERE id = '10000000-0000-4000-8000-000000000002'$,
+    $$UPDATE public.user_profiles SET role = 'admin'
+      WHERE id = '10000000-0000-4000-8000-000000000002'$$,
     'P0001',
     'Profile privilege fields can only be changed by a trusted administrator',
     'An authenticated user cannot promote their own profile'
