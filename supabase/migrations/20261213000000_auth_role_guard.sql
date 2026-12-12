@@ -64,3 +64,25 @@ COMMENT ON FUNCTION public.handle_new_user() IS
     'Creates a least-privilege member profile; signup metadata cannot assign roles.';
 COMMENT ON FUNCTION public.prevent_profile_privilege_change() IS
     'Blocks authenticated clients from changing role, is_active, or email fields.';
+
+-- Invalidate the known sample passwords from the original seed migration.
+-- Accounts are retained; each must be reset through the trusted admin process.
+DO $$
+DECLARE
+    demo_user_ids uuid[];
+BEGIN
+    SELECT array_agg(id)
+      INTO demo_user_ids
+      FROM auth.users
+     WHERE email IN ('admin@company.com', 'manager@company.com', 'sales@company.com');
+
+    UPDATE auth.users
+       SET encrypted_password = crypt(gen_random_uuid()::text, gen_salt('bf', 12)),
+           updated_at = now()
+     WHERE email IN ('admin@company.com', 'manager@company.com', 'sales@company.com');
+
+    IF demo_user_ids IS NOT NULL AND to_regclass('auth.sessions') IS NOT NULL THEN
+        DELETE FROM auth.sessions WHERE user_id = ANY(demo_user_ids);
+    END IF;
+END;
+$$;
