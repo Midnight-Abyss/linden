@@ -83,14 +83,15 @@ CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 SECURITY DEFINER
 LANGUAGE plpgsql
-AS $$
+SET search_path = public, pg_temp
+AS $
 BEGIN
     INSERT INTO public.user_profiles (id, email, full_name, role)
     VALUES (
         NEW.id,
         NEW.email,
         COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
-        COALESCE(NEW.raw_user_meta_data->>'role', 'member'::text)::public.user_role
+        'member'::public.user_role
     );
     RETURN NEW;
 END;
@@ -114,9 +115,15 @@ ALTER TABLE public.activities ENABLE ROW LEVEL SECURITY;
 
 -- 7. RLS Policies
 -- Pattern 1: Core user table (user_profiles) - Simple only, no functions
-CREATE POLICY "users_manage_own_user_profiles"
+CREATE POLICY "users_read_own_profile"
 ON public.user_profiles
-FOR ALL
+FOR SELECT
+TO authenticated
+USING (id = auth.uid());
+
+CREATE POLICY "users_update_own_profile"
+ON public.user_profiles
+FOR UPDATE
 TO authenticated
 USING (id = auth.uid())
 WITH CHECK (id = auth.uid());
@@ -186,17 +193,22 @@ BEGIN
         phone_change_token, phone_change_sent_at
     ) VALUES
         (admin_uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-         'admin@company.com', crypt('password123', gen_salt('bf', 10)), now(), now(), now(),
+         'admin@company.com', crypt(gen_random_uuid()::text, gen_salt('bf', 12)), now(), now(), now(),
          '{"full_name": "Admin User", "role": "admin"}'::jsonb, '{"provider": "email", "providers": ["email"]}'::jsonb,
          false, false, '', null, '', null, '', '', null, '', 0, '', null, null, '', '', null),
         (manager_uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-         'manager@company.com', crypt('password123', gen_salt('bf', 10)), now(), now(), now(),
+         'manager@company.com', crypt(gen_random_uuid()::text, gen_salt('bf', 12)), now(), now(), now(),
          '{"full_name": "Sales Manager", "role": "manager"}'::jsonb, '{"provider": "email", "providers": ["email"]}'::jsonb,
          false, false, '', null, '', null, '', '', null, '', 0, '', null, null, '', '', null),
         (sales_uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-         'sales@company.com', crypt('password123', gen_salt('bf', 10)), now(), now(), now(),
+         'sales@company.com', crypt(gen_random_uuid()::text, gen_salt('bf', 12)), now(), now(), now(),
          '{"full_name": "Sales Rep", "role": "sales_rep"}'::jsonb, '{"provider": "email", "providers": ["email"]}'::jsonb,
          false, false, '', null, '', null, '', '', null, '', 0, '', null, null, '', '', null);
+
+    -- Assign demo roles only from this privileged migration, never from signup metadata.
+    UPDATE public.user_profiles SET role = 'admin' WHERE email = 'admin@company.com';
+    UPDATE public.user_profiles SET role = 'manager' WHERE email = 'manager@company.com';
+    UPDATE public.user_profiles SET role = 'sales_rep' WHERE email = 'sales@company.com';
 
     -- Create customers
     INSERT INTO public.customers (id, name, email, phone, company, address, status, notes, created_by) VALUES
