@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
@@ -14,8 +14,9 @@ export const AuthProvider = ({ children }) => {
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
+  const sessionVersionRef = useRef(0);
 
-  const loadProfile = async (userId) => {
+  const loadProfile = async (userId, expectedVersion = sessionVersionRef.current) => {
     if (!userId) {
       setUserProfile(null);
       return;
@@ -28,12 +29,12 @@ export const AuthProvider = ({ children }) => {
         .eq('id', userId)
         .single();
       if (error) throw error;
-      setUserProfile(data);
+      if (sessionVersionRef.current === expectedVersion) setUserProfile(data);
     } catch (error) {
       console.error('Profile load error:', error);
-      setUserProfile(null);
+      if (sessionVersionRef.current === expectedVersion) setUserProfile(null);
     } finally {
-      setProfileLoading(false);
+      if (sessionVersionRef.current === expectedVersion) setProfileLoading(false);
     }
   };
 
@@ -41,13 +42,16 @@ export const AuthProvider = ({ children }) => {
     let active = true;
 
     const applySession = (session) => {
+      const expectedVersion = ++sessionVersionRef.current;
       const nextUser = session?.user ?? null;
       setUser(nextUser);
       setLoading(false);
       if (nextUser) {
         // Defer Supabase queries until after its synchronous auth callback returns.
         setTimeout(() => {
-          if (active) void loadProfile(nextUser.id);
+          if (active && sessionVersionRef.current === expectedVersion) {
+            void loadProfile(nextUser.id, expectedVersion);
+          }
         }, 0);
       } else {
         setUserProfile(null);
