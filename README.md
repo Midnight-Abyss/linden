@@ -76,3 +76,8 @@ npm run serve
 ## Status
 
 This is an actively evolving project. The build is checked in GitHub Actions; database integration and RLS behavior should also be tested against a local Supabase instance before deployment.
+
+
+## Engineering roadmap
+
+See [UPGRADE_ROADMAP.md](UPGRADE_ROADMAP.md) for prioritized gaps, implementation order and release gates.
