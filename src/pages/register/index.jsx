@@ -22,9 +22,7 @@ const RegisterPage = () => {
         formData?.email, 
         formData?.password,
         {
-          full_name: formData?.fullName,
-          role: 'member' // Default role
-        }
+          full_name: formData?.fullName}
       );
 
       if (signUpError) {
