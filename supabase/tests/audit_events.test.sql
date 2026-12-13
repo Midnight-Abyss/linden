@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(6);
+SELECT plan(8);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -91,6 +91,26 @@ SELECT throws_ok(
     '42501',
     'permission denied for table audit_events',
     'Audit events cannot be deleted by authenticated users'
+);
+
+DELETE FROM public.customers
+WHERE id = '21000000-0000-4000-8000-000000000001';
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.audit_events
+      WHERE entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'),
+    3,
+    'Customer deletion appends a third lifecycle event'
+);
+
+SELECT is(
+    (SELECT operation FROM public.audit_events
+      WHERE entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'
+      ORDER BY id DESC LIMIT 1),
+    'DELETE',
+    'The final lifecycle event records DELETE'
 );
 
 SELECT * FROM finish();
