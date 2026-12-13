@@ -15,10 +15,14 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
   const sessionVersionRef = useRef(0);
+  const currentUserIdRef = useRef(null);
 
   const loadProfile = async (userId, expectedVersion = sessionVersionRef.current) => {
-    if (!userId) {
-      setUserProfile(null);
+    if (
+      !userId ||
+      expectedVersion !== sessionVersionRef.current ||
+      currentUserIdRef.current !== userId
+    ) {
       return;
     }
     setProfileLoading(true);
@@ -40,10 +44,12 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
+    let authEventReceived = false;
 
     const applySession = (session) => {
       const expectedVersion = ++sessionVersionRef.current;
       const nextUser = session?.user ?? null;
+      currentUserIdRef.current = nextUser?.id ?? null;
       setUser(nextUser);
       setLoading(false);
       if (nextUser) {
@@ -60,12 +66,15 @@ export const AuthProvider = ({ children }) => {
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => applySession(session)
+      (_event, session) => {
+        authEventReceived = true;
+        applySession(session);
+      }
     );
 
     supabase.auth.getSession()
       .then(({ data: { session }, error }) => {
-        if (!active) return;
+        if (!active || authEventReceived) return;
         if (error) console.error('Session restore error:', error);
         applySession(session);
       })
@@ -104,6 +113,7 @@ export const AuthProvider = ({ children }) => {
     if (!error) {
       // Invalidate any profile request started by the previous session.
       sessionVersionRef.current += 1;
+      currentUserIdRef.current = null;
       setUser(null);
       setUserProfile(null);
       setProfileLoading(false);
