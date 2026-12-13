@@ -3,7 +3,7 @@
 CREATE TABLE public.audit_events (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     actor_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
-    entity_type TEXT NOT NULL CHECK (entity_type IN ('user_profiles', 'customers', 'leads')),
+    entity_type TEXT NOT NULL CHECK (entity_type IN ('user_profiles', 'customers', 'leads', 'activities')),
     entity_id UUID NOT NULL,
     operation TEXT NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE')),
     occurred_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
@@ -59,6 +59,10 @@ CREATE TRIGGER audit_customers
 
 CREATE TRIGGER audit_leads
     AFTER INSERT OR UPDATE OR DELETE ON public.leads
+    FOR EACH ROW EXECUTE FUNCTION public.capture_crm_audit_event();
+
+CREATE TRIGGER audit_activities
+    AFTER INSERT OR UPDATE OR DELETE ON public.activities
     FOR EACH ROW EXECUTE FUNCTION public.capture_crm_audit_event();
 
 CREATE OR REPLACE FUNCTION public.prevent_audit_event_mutation()
