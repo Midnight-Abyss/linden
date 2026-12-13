@@ -73,3 +73,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Extended append-only audit coverage to CRM activities for INSERT, UPDATE, and DELETE operations.
 - Audit events continue to store identifiers and operation metadata only; activity titles, descriptions, and other customer content are not copied into the audit table.
 - Added a pgTAP assertion that activity creation emits an actor-visible INSERT event.
+
+
+## Implementation update — 2026-12-13 (audit lifecycle coverage)
+
+- Extended pgTAP coverage to assert that deleting a customer appends a third lifecycle event and records the exact `DELETE` operation.
+- The test runs under the authenticated actor context and exercises the existing trigger; no customer PII is copied into the audit record.
+- This extends test coverage only. It does not claim to close concurrent authorization races or expand trigger coverage beyond the four existing CRM entity tables.
