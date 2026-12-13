@@ -54,14 +54,14 @@ SELECT set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 
 SELECT throws_ok(
-    $INSERT INTO public.leads (id, customer_id, title, created_by, assigned_to)
+    $q$INSERT INTO public.leads (id, customer_id, title, created_by, assigned_to)
       VALUES (
         '30000000-0000-4000-8000-000000000002',
         '20000000-0000-4000-8000-000000000001',
         'Inactive assignee insert',
         '10000000-0000-4000-8000-000000000002',
         '10000000-0000-4000-8000-000000000004'
-      )$,
+      )$q$,
     'P0001',
     'Lead assignee must be an active user',
     'A lead cannot be created for an inactive assignee'
