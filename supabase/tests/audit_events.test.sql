@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(8);
+SELECT plan(9);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -12,6 +12,20 @@ INSERT INTO auth.users (
     'authenticated', 'authenticated', 'audit-owner@example.test', '',
     now(), now(), now(),
     '{"full_name":"Audit Owner"}'::jsonb,
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    false, false
+);
+
+INSERT INTO auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at,
+    raw_user_meta_data, raw_app_meta_data, is_sso_user, is_anonymous
+) VALUES (
+    '11000000-0000-4000-8000-000000000002',
+    '00000000-0000-0000-0000-000000000000',
+    'authenticated', 'authenticated', 'audit-observer@example.test', '',
+    now(), now(), now(),
+    '{"full_name":"Audit Observer"}'::jsonb,
     '{"provider":"email","providers":["email"]}'::jsonb,
     false, false
 );
@@ -92,6 +106,16 @@ SELECT throws_ok(
     'permission denied for table audit_events',
     'Audit events cannot be deleted by authenticated users'
 );
+
+SELECT set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000002', true);
+SELECT is(
+    (SELECT count(*)::integer FROM public.audit_events
+      WHERE entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'),
+    0,
+    'A different authenticated user cannot read another actor audit events'
+);
+SELECT set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000001', true);
 
 DELETE FROM public.customers
 WHERE id = '21000000-0000-4000-8000-000000000001';
