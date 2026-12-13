@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { isCurrentSession } from '../utils/sessionGuard.mjs';
 
 const AuthContext = createContext(null);
 
@@ -18,11 +19,9 @@ export const AuthProvider = ({ children }) => {
   const currentUserIdRef = useRef(null);
 
   const loadProfile = async (userId, expectedVersion = sessionVersionRef.current) => {
-    if (
-      !userId ||
-      expectedVersion !== sessionVersionRef.current ||
-      currentUserIdRef.current !== userId
-    ) {
+    if (!isCurrentSession(
+      sessionVersionRef.current, expectedVersion, currentUserIdRef.current, userId
+    )) {
       return;
     }
     setProfileLoading(true);
@@ -33,12 +32,12 @@ export const AuthProvider = ({ children }) => {
         .eq('id', userId)
         .single();
       if (error) throw error;
-      if (sessionVersionRef.current === expectedVersion) setUserProfile(data);
+      if (isCurrentSession(sessionVersionRef.current, expectedVersion, currentUserIdRef.current, userId)) setUserProfile(data);
     } catch (error) {
       console.error('Profile load error:', error);
-      if (sessionVersionRef.current === expectedVersion) setUserProfile(null);
+      if (isCurrentSession(sessionVersionRef.current, expectedVersion, currentUserIdRef.current, userId)) setUserProfile(null);
     } finally {
-      if (sessionVersionRef.current === expectedVersion) setProfileLoading(false);
+      if (isCurrentSession(sessionVersionRef.current, expectedVersion, currentUserIdRef.current, userId)) setProfileLoading(false);
     }
   };
 
@@ -67,6 +66,7 @@ export const AuthProvider = ({ children }) => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
+        if (!active) return;
         authEventReceived = true;
         applySession(session);
       }
@@ -109,9 +109,16 @@ export const AuthProvider = ({ children }) => {
   };
 
   const signOut = async () => {
+    const expectedVersion = sessionVersionRef.current;
+    const expectedUserId = currentUserIdRef.current;
     const { error } = await supabase.auth.signOut();
-    if (!error) {
-      // Invalidate any profile request started by the previous session.
+    if (
+      !error &&
+      sessionVersionRef.current === expectedVersion &&
+      currentUserIdRef.current === expectedUserId
+    ) {
+      // Invalidate only the session that initiated this sign-out. A newer
+      // auth event must not be cleared by a delayed response from the old one.
       sessionVersionRef.current += 1;
       currentUserIdRef.current = null;
       setUser(null);
@@ -122,7 +129,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   const updateProfile = async (updates = {}) => {
-    if (!user) return { error: { message: 'No user logged in' } };
+    const activeUser = user;
+    const expectedVersion = sessionVersionRef.current;
+    if (!activeUser || currentUserIdRef.current !== activeUser.id) {
+      return { error: { message: 'No current user session' } };
+    }
     const keys = Object.keys(updates);
     if (keys.some((key) => key !== 'full_name') ||
         (updates.full_name !== undefined && typeof updates.full_name !== 'string')) {
@@ -132,11 +143,13 @@ export const AuthProvider = ({ children }) => {
     const { data, error } = await supabase
       .from('user_profiles')
       .update({ full_name: updates.full_name })
-      .eq('id', user.id)
+      .eq('id', activeUser.id)
       .select('id,email,full_name,role,is_active,created_at,updated_at')
       .single();
 
-    if (!error) setUserProfile(data);
+    if (!error && isCurrentSession(
+      sessionVersionRef.current, expectedVersion, currentUserIdRef.current, activeUser.id
+    )) setUserProfile(data);
     return { data, error };
   };
 
