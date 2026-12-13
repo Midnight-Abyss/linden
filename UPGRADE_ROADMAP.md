@@ -80,3 +80,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Extended pgTAP coverage to assert that deleting a customer appends a third lifecycle event and records the exact `DELETE` operation.
 - The test runs under the authenticated actor context and exercises the existing trigger; no customer PII is copied into the audit record.
 - This extends test coverage only. It does not claim to close concurrent authorization races or expand trigger coverage beyond the four existing CRM entity tables.
+
+
+## Implementation update — 2026-12-13 (audit actor isolation regression)
+
+- Extended pgTAP coverage with a second authenticated user and verified that actor-scoped RLS returns no audit events belonging to another actor.
+- The test switches JWT subject identities within the transaction and restores the original actor before the deletion lifecycle assertions.
+- This verifies row-level actor isolation in the local database test harness; concurrent authorization-race testing remains separate work.
