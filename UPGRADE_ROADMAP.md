@@ -103,3 +103,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - **P1 — Session lifecycle:** exercise refresh/sign-out races and provider teardown against a local Supabase stack, including network delay and retry conditions.
 - **P2 — Auditability:** verify privileged role changes and record access through database-side audit evidence; validate migrations and RLS policies in CI.
 - **P3 — Operations:** add backup/restore drills, error telemetry and production deployment controls. These require a disposable Supabase test project or local stack.
+
+
+## Implementation update — 2026-12-14 (RLS isolation regression expansion)
+
+- Expanded local Supabase pgTAP coverage to prove an unrelated authenticated user cannot read another user's customer or activity records.
+- Added a direct regression proving authenticated users cannot deactivate their own profile through the client role. The suite still validates lead reassignment/ownership and self-promotion rejection.
+- These are database-level single-transaction RLS/trigger tests. Multi-connection race testing, privileged admin audit attribution and production backup/restore drills remain separate operational gates.
