@@ -102,8 +102,11 @@ export const AuthProvider = ({ children }) => {
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (!error) {
+      // Invalidate any profile request started by the previous session.
+      sessionVersionRef.current += 1;
       setUser(null);
       setUserProfile(null);
+      setProfileLoading(false);
     }
     return { error };
   };
