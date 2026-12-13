@@ -22,7 +22,15 @@ export class LeadService {
       }
 
       if (filters?.search) {
-        query = query?.or(`title.ilike.%${filters?.search}%,description.ilike.%${filters?.search}%`);
+        // PostgREST .or() parses commas and parentheses as filter syntax.
+        // Quote the literal value and escape quote/backslash characters so a
+        // search term cannot append predicates to the caller's query.
+        const search = String(filters.search).trim().slice(0, 200)
+          .replace(/\\/g, "\\\\")
+          .replace(/"/g, '\\"');
+        if (search) {
+          query = query?.or(`title.ilike."%${search}%",description.ilike."%${search}%"`);
+        }
       }
 
       // Apply sorting
