@@ -58,3 +58,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Profile refreshes now require both the current session generation and matching authenticated user ID before starting, preventing stale callbacks from loading a prior user's profile after a session transition.
 - Successful sign-out invalidates the current user ID as well as the session generation.
 - Validation: production build and local Supabase database/RLS CI passed. This repository still lacks a dedicated React component test harness for deterministic auth-event race tests.
+
+
+## Implementation update — 2026-12-13 (append-only CRM audit events)
+
+- Added database-level audit events for INSERT, UPDATE and DELETE operations on user profiles, customers and leads.
+- Audit rows record the authenticated actor, entity type, entity UUID, operation and timestamp; customer/lead PII is not copied into the audit table.
+- Authenticated users can read only their own events. Direct INSERT/UPDATE/DELETE access is revoked, and database triggers reject mutation and truncation.
+- Added pgTAP coverage for event creation, actor attribution and mutation denial. Apply the migration through the normal Supabase migration workflow before deployment.
