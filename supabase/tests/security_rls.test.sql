@@ -102,9 +102,9 @@ SELECT is(
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 
 SELECT throws_ok(
-    $UPDATE public.leads
+    $q$UPDATE public.leads
       SET assigned_to = '10000000-0000-4000-8000-000000000004'
-      WHERE id = '30000000-0000-4000-8000-000000000001'$,
+      WHERE id = '30000000-0000-4000-8000-000000000001'$q$,
     'P0001',
     'Lead assignee must be an active user',
     'A creator cannot reassign a lead to an inactive user'
