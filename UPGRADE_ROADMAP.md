@@ -121,3 +121,12 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 
 - Added a browser-safe Supabase configuration validator: HTTPS is required outside local development, URL credentials/query fragments are rejected, and only a publishable key or JWT with role=anon is accepted. Secret/service-role keys are rejected before client initialization.
 - Added CI tests for these boundaries. This hardens the existing Supabase deployment path and creates a useful baseline for comparing Cognito/Amplify without exposing privileged credentials.
+
+
+## Implementation update — 2026-12-14 (active lead assignee enforcement)
+
+- Added a database trigger that rejects lead creation or reassignment when the target profile is inactive.
+- The trigger uses a narrowly scoped SECURITY DEFINER function with a fixed search path because user_profiles intentionally exposes only the current user's row under RLS; the active-state check must not be bypassed by RLS visibility.
+- Existing creator-only reassignment and immutable creator checks remain enforced on UPDATE.
+- Added pgTAP coverage for inactive assignee rejection on both INSERT and UPDATE.
+- Validation: clean local Supabase migration and database-security tests passed; frontend build and session/config regression tests also passed on commit e9197a9e.
