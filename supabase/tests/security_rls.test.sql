@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(8);
+SELECT plan(11);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -31,6 +31,15 @@ VALUES (
     'RLS ownership fixture',
     '10000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000002'
+);
+
+INSERT INTO public.activities (id, type, title, customer_id, user_id)
+VALUES (
+    '40000000-0000-4000-8000-000000000001',
+    'note',
+    'Owner-only activity',
+    '20000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001'
 );
 
 SET LOCAL ROLE authenticated;
@@ -100,6 +109,30 @@ SELECT is(
       WHERE id = '30000000-0000-4000-8000-000000000001'),
     0,
     'A former assignee cannot read the lead after reassignment'
+);
+
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.customers
+      WHERE id = '20000000-0000-4000-8000-000000000001'),
+    0,
+    'An unrelated authenticated user cannot read another owner customer'
+);
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.activities
+      WHERE id = '40000000-0000-4000-8000-000000000001'),
+    0,
+    'An unrelated authenticated user cannot read another owner activity'
+);
+
+SELECT throws_ok(
+    $UPDATE public.user_profiles SET is_active = false
+      WHERE id = '10000000-0000-4000-8000-000000000003'$,
+    'P0001',
+    'Profile privilege fields can only be changed by a trusted administrator',
+    'An authenticated user cannot deactivate their own profile'
 );
 
 SELECT * FROM finish();
