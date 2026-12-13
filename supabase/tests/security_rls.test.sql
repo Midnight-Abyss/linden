@@ -128,8 +128,8 @@ SELECT is(
 );
 
 SELECT throws_ok(
-    $UPDATE public.user_profiles SET is_active = false
-      WHERE id = '10000000-0000-4000-8000-000000000003'$,
+    $q$UPDATE public.user_profiles SET is_active = false
+      WHERE id = '10000000-0000-4000-8000-000000000003'$q$,
     'P0001',
     'Profile privilege fields can only be changed by a trusted administrator',
     'An authenticated user cannot deactivate their own profile'
