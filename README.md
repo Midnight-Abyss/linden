@@ -1,4 +1,7 @@
-# Mini CRM
+# Linden
+
+A lightweight customer and lead management application.
+
 
 A React-based customer and lead management application backed by Supabase.
 
