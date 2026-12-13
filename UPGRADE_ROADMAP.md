@@ -95,3 +95,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - A delayed sign-out response now clears state only if the session that initiated it is still current; it cannot erase a newer authenticated session event.
 - Auth-state callbacks ignore events after provider cleanup.
 - Added Node's built-in test-runner coverage for unchanged, stale-generation, changed-user and unauthenticated cases. This is deterministic guard-unit coverage; it is not a two-session database concurrency test.
+
+
+## Remaining release phases — 2026-12-14
+
+- **P0 — Authorization validation:** add real Supabase integration tests for two simultaneous users, tenant/record ownership, role changes, token expiry and delayed callbacks. Pure session-generation tests do not prove database RLS behavior.
+- **P1 — Session lifecycle:** exercise refresh/sign-out races and provider teardown against a local Supabase stack, including network delay and retry conditions.
+- **P2 — Auditability:** verify privileged role changes and record access through database-side audit evidence; validate migrations and RLS policies in CI.
+- **P3 — Operations:** add backup/restore drills, error telemetry and production deployment controls. These require a disposable Supabase test project or local stack.
