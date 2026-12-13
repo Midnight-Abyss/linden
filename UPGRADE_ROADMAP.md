@@ -42,3 +42,11 @@ Cross-user data access is denied by RLS, privilege changes are server-controlled
 - Sign-out now advances the session generation before clearing profile state.
 - In-flight profile requests from the previous authenticated session are prevented from repopulating state after sign-out.
 - Validation gate: production Vite build; this repository currently has no configured automated component-test script.
+
+
+## Implementation update — 2026-12-13
+
+### Session lifecycle safety
+- Invalidate in-flight profile requests on successful sign-out and clear profile-loading state so an old session cannot repopulate profile state.
+
+This slice is committed to `main`. CI and regression-test status are tracked in the implementation batch report; unresolved higher-priority roadmap items remain open.
