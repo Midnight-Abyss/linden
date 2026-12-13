@@ -50,3 +50,11 @@ Cross-user data access is denied by RLS, privilege changes are server-controlled
 - Invalidate in-flight profile requests on successful sign-out and clear profile-loading state so an old session cannot repopulate profile state.
 
 This slice is committed to `main`. CI and regression-test status are tracked in the implementation batch report; unresolved higher-priority roadmap items remain open.
+
+
+## Implementation update — 2026-12-13 (session bootstrap ordering)
+
+- An auth-state event now takes precedence over a delayed initial `getSession()` response, preventing stale bootstrap state from overwriting a newer login/logout event.
+- Profile refreshes now require both the current session generation and matching authenticated user ID before starting, preventing stale callbacks from loading a prior user's profile after a session transition.
+- Successful sign-out invalidates the current user ID as well as the session generation.
+- Validation: production build and local Supabase database/RLS CI passed. This repository still lacks a dedicated React component test harness for deterministic auth-event race tests.
