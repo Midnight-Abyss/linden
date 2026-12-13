@@ -62,6 +62,7 @@ SELECT throws_ok(
       WHERE entity_type = 'customers'
         AND entity_id = '21000000-0000-4000-8000-000000000001'$$,
     '42501',
+    'permission denied for table audit_events',
     'Audit events cannot be updated by authenticated users'
 );
 
@@ -70,6 +71,7 @@ SELECT throws_ok(
       WHERE entity_type = 'customers'
         AND entity_id = '21000000-0000-4000-8000-000000000001'$$,
     '42501',
+    'permission denied for table audit_events',
     'Audit events cannot be deleted by authenticated users'
 );
 
