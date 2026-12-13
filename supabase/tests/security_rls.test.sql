@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(11);
+SELECT plan(13);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -15,7 +15,14 @@ INSERT INTO auth.users (
      '{"full_name":"RLS Assignee"}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb, false, false),
     ('10000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000',
      'authenticated', 'authenticated', 'rls-outsider@example.test', '', now(), now(), now(),
-     '{"full_name":"RLS Outsider"}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb, false, false);
+     '{"full_name":"RLS Outsider"}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb, false, false),
+    ('10000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-000000000000',
+     'authenticated', 'authenticated', 'rls-inactive@example.test', '', now(), now(), now(),
+     '{"full_name":"RLS Inactive"}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb, false, false);
+
+UPDATE public.user_profiles
+   SET is_active = false
+ WHERE id = '10000000-0000-4000-8000-000000000004';
 
 INSERT INTO public.customers (id, name, created_by)
 VALUES (
@@ -45,6 +52,20 @@ VALUES (
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+
+SELECT throws_ok(
+    $INSERT INTO public.leads (id, customer_id, title, created_by, assigned_to)
+      VALUES (
+        '30000000-0000-4000-8000-000000000002',
+        '20000000-0000-4000-8000-000000000001',
+        'Inactive assignee insert',
+        '10000000-0000-4000-8000-000000000002',
+        '10000000-0000-4000-8000-000000000004'
+      )$,
+    'P0001',
+    'Lead assignee must be an active user',
+    'A lead cannot be created for an inactive assignee'
+);
 
 SELECT throws_ok(
     $$UPDATE public.leads
@@ -79,6 +100,15 @@ SELECT is(
 );
 
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+
+SELECT throws_ok(
+    $UPDATE public.leads
+      SET assigned_to = '10000000-0000-4000-8000-000000000004'
+      WHERE id = '30000000-0000-4000-8000-000000000001'$,
+    'P0001',
+    'Lead assignee must be an active user',
+    'A creator cannot reassign a lead to an inactive user'
+);
 
 SELECT lives_ok(
     $$UPDATE public.leads
