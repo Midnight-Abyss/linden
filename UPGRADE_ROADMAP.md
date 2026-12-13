@@ -66,3 +66,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Audit rows record the authenticated actor, entity type, entity UUID, operation and timestamp; customer/lead PII is not copied into the audit table.
 - Authenticated users can read only their own events. Direct INSERT/UPDATE/DELETE access is revoked, and database triggers reject mutation and truncation.
 - Added pgTAP coverage for event creation, actor attribution and mutation denial. Apply the migration through the normal Supabase migration workflow before deployment.
+
+
+## Implementation update — 2026-12-13 (activity audit coverage)
+
+- Extended append-only audit coverage to CRM activities for INSERT, UPDATE, and DELETE operations.
+- Audit events continue to store identifiers and operation metadata only; activity titles, descriptions, and other customer content are not copied into the audit table.
+- Added a pgTAP assertion that activity creation emits an actor-visible INSERT event.
