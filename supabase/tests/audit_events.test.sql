@@ -85,7 +85,7 @@ SELECT is(
 );
 
 SELECT throws_ok(
-    $DELETE FROM public.audit_events
+    $$DELETE FROM public.audit_events
       WHERE entity_type = 'customers'
         AND entity_id = '21000000-0000-4000-8000-000000000001'$$,
     '42501',
