@@ -23,6 +23,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build production bundle
         run: npm run build
+      - name: Session-generation race guard tests
+        run: node --test tests/sessionGuard.test.mjs
 
   database-security:
     runs-on: ubuntu-latest
