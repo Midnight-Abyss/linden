@@ -87,3 +87,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Extended pgTAP coverage with a second authenticated user and verified that actor-scoped RLS returns no audit events belonging to another actor.
 - The test switches JWT subject identities within the transaction and restores the original actor before the deletion lifecycle assertions.
 - This verifies row-level actor isolation in the local database test harness; concurrent authorization-race testing remains separate work.
+
+
+## Implementation update — 2026-12-13 (stale async profile result isolation)
+
+- Added a pure session-generation guard shared by profile reads and profile updates. An asynchronous result is committed to React state only when both the session generation and user identity still match.
+- A delayed sign-out response now clears state only if the session that initiated it is still current; it cannot erase a newer authenticated session event.
+- Auth-state callbacks ignore events after provider cleanup.
+- Added Node's built-in test-runner coverage for unchanged, stale-generation, changed-user and unauthenticated cases. This is deterministic guard-unit coverage; it is not a two-session database concurrency test.
