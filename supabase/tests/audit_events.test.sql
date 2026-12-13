@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(5);
+SELECT plan(6);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -30,6 +30,15 @@ VALUES (
 UPDATE public.customers
 SET notes = 'Updated fixture'
 WHERE id = '21000000-0000-4000-8000-000000000001';
+
+INSERT INTO public.activities (id, type, title, customer_id, user_id)
+VALUES (
+    '31000000-0000-4000-8000-000000000001',
+    'note',
+    'Audit fixture activity',
+    '21000000-0000-4000-8000-000000000001',
+    auth.uid()
+);
 
 SELECT is(
     (SELECT count(*)::integer FROM public.audit_events
@@ -66,8 +75,17 @@ SELECT throws_ok(
     'Audit events cannot be updated by authenticated users'
 );
 
+SELECT is(
+    (SELECT count(*)::integer FROM public.audit_events
+      WHERE entity_type = 'activities'
+        AND entity_id = '31000000-0000-4000-8000-000000000001'
+        AND operation = 'INSERT'),
+    1,
+    'Activity creation produces an actor-visible audit event'
+);
+
 SELECT throws_ok(
-    $$DELETE FROM public.audit_events
+    $DELETE FROM public.audit_events
       WHERE entity_type = 'customers'
         AND entity_id = '21000000-0000-4000-8000-000000000001'$$,
     '42501',
