@@ -1,13 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import { validateSupabaseBrowserConfig } from './supabaseConfig.mjs';
 
-const supabaseUrl = import.meta.env?.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env?.VITE_SUPABASE_ANON_KEY;
+const config = validateSupabaseBrowserConfig(
+  import.meta.env?.VITE_SUPABASE_URL,
+  import.meta.env?.VITE_SUPABASE_ANON_KEY
+);
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables. Please check your .env file for VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY');
-}
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient(config.url, config.anonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
