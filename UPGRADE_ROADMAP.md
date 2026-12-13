@@ -35,3 +35,10 @@ Complete a security slice with both frontend and database tests. If a local Supa
 
 ## Exit criteria
 Cross-user data access is denied by RLS, privilege changes are server-controlled, session transitions are race-safe, and sensitive operations are auditable.
+
+
+## Implemented hardening — session lifecycle
+
+- Sign-out now advances the session generation before clearing profile state.
+- In-flight profile requests from the previous authenticated session are prevented from repopulating state after sign-out.
+- Validation gate: production Vite build; this repository currently has no configured automated component-test script.
