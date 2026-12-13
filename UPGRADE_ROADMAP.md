@@ -110,3 +110,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Expanded local Supabase pgTAP coverage to prove an unrelated authenticated user cannot read another user's customer or activity records.
 - Added a direct regression proving authenticated users cannot deactivate their own profile through the client role. The suite still validates lead reassignment/ownership and self-promotion rejection.
 - These are database-level single-transaction RLS/trigger tests. Multi-connection race testing, privileged admin audit attribution and production backup/restore drills remain separate operational gates.
+
+
+## Cloud experimentation plan — 2026-12-14
+
+A project-specific alternatives matrix and prioritized, non-linear implementation path is maintained in [docs/EXPERIMENTAL_ALTERNATIVES.md](docs/EXPERIMENTAL_ALTERNATIVES.md). The plan separates low-risk local contract work, opt-in cloud prototypes, and production-only validation. No paid AWS resources or external provider accounts were provisioned as part of this planning commit. Local/offline behavior remains the baseline; provider migrations require parity tests and explicit operational approval.
