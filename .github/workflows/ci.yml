@@ -1,4 +1,4 @@
-name: Mini CRM CI
+name: Linden | Application and Database CI
 
 on:
   push:
