@@ -1,0 +1,77 @@
+BEGIN;
+
+SELECT plan(5);
+
+INSERT INTO auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at,
+    raw_user_meta_data, raw_app_meta_data, is_sso_user, is_anonymous
+) VALUES (
+    '11000000-0000-4000-8000-000000000001',
+    '00000000-0000-0000-0000-000000000000',
+    'authenticated', 'authenticated', 'audit-owner@example.test', '',
+    now(), now(), now(),
+    '{"full_name":"Audit Owner"}'::jsonb,
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    false, false
+);
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT set_config('request.jwt.claim.sub', '11000000-0000-4000-8000-000000000001', true);
+
+INSERT INTO public.customers (id, name, created_by)
+VALUES (
+    '21000000-0000-4000-8000-000000000001',
+    'Audit fixture',
+    auth.uid()
+);
+
+UPDATE public.customers
+SET notes = 'Updated fixture'
+WHERE id = '21000000-0000-4000-8000-000000000001';
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.audit_events
+      WHERE entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'),
+    2,
+    'Customer insert and update produce audit events visible to the actor'
+);
+
+SELECT is(
+    (SELECT operation FROM public.audit_events
+      WHERE entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'
+      ORDER BY id ASC LIMIT 1),
+    'INSERT',
+    'The audit event records the original operation'
+);
+
+SELECT is(
+    (SELECT actor_id::text FROM public.audit_events
+      WHERE entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'
+      ORDER BY id ASC LIMIT 1),
+    auth.uid()::text,
+    'The audit event records the authenticated actor'
+);
+
+SELECT throws_ok(
+    $$UPDATE public.audit_events SET operation = 'DELETE'
+      WHERE entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'$$,
+    '42501',
+    'Audit events cannot be updated by authenticated users'
+);
+
+SELECT throws_ok(
+    $$DELETE FROM public.audit_events
+      WHERE entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'$$,
+    '42501',
+    'Audit events cannot be deleted by authenticated users'
+);
+
+SELECT * FROM finish();
+ROLLBACK;
