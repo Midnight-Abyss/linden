@@ -136,3 +136,8 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 
 - Switched the frontend CI install from `npm install` to `npm ci`, so CI uses the committed lockfile and fails on manifest/lockfile drift.
 - The local Supabase database-security job remains a separate migration/RLS test gate. A passing local stack does not replace production project configuration, multi-connection concurrency tests or backup/restore drills.
+
+
+## CI reproducibility note — 2026-12-14
+
+- The repository does not currently contain a committed npm lockfile. CI therefore retains `npm install`; `npm ci` is not valid until a lockfile is generated, reviewed and committed. This remains a reproducibility gap rather than silently generating a lockfile during CI.
