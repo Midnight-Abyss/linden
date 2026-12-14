@@ -130,3 +130,9 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Existing creator-only reassignment and immutable creator checks remain enforced on UPDATE.
 - Added pgTAP coverage for inactive assignee rejection on both INSERT and UPDATE.
 - Validation: clean local Supabase migration and database-security tests passed; frontend build and session/config regression tests also passed on commit e9197a9e.
+
+
+## Implementation update — 2026-12-14 (deterministic frontend dependency installation)
+
+- Switched the frontend CI install from `npm install` to `npm ci`, so CI uses the committed lockfile and fails on manifest/lockfile drift.
+- The local Supabase database-security job remains a separate migration/RLS test gate. A passing local stack does not replace production project configuration, multi-connection concurrency tests or backup/restore drills.
