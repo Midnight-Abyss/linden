@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(18);
+SELECT plan(21);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -206,6 +206,24 @@ SELECT throws_ok(
     '42501',
     'new row violates row-level security policy for table "customers"',
     'An inactive user cannot create CRM customers'
+);
+
+
+SELECT ok(
+    NOT has_function_privilege('anon', 'public.is_active_authenticated_user()', 'EXECUTE'),
+    'Anonymous role cannot execute the active-user authorization helper'
+);
+
+SELECT ok(
+    has_function_privilege('authenticated', 'public.is_active_authenticated_user()', 'EXECUTE'),
+    'Authenticated role can execute the active-user authorization helper'
+);
+
+SELECT ok(
+    (SELECT proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+       FROM pg_proc
+      WHERE oid = 'public.is_active_authenticated_user()'::regprocedure),
+    'Security-definer authorization helper pins a trusted search path'
 );
 
 SELECT * FROM finish();
