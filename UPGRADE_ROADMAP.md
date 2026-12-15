@@ -148,3 +148,12 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Browser Supabase configuration now rejects URL path suffixes and accepts only the project origin (root path), preventing accidental use of a REST/Auth endpoint path as the SDK base URL.
 - Added regression coverage for a URL containing `/rest/v1`.
 - Existing HTTPS, local-development, credential, query/fragment and public-key checks remain in force. This does not replace database RLS or provisioned multi-tenant integration testing.
+
+
+## Implementation update — 2026-12-15 (bounded CRM batch inputs)
+
+- Added a shared UUID batch validator that rejects non-array, empty, malformed and oversized selections, and normalizes/deduplicates UUIDs before constructing PostgREST filters.
+- Bulk lead status updates now cap selection at 100 records and accept only the database-defined lead status enum values.
+- Customer bulk deletion caps selections at 100 records; explicit customer exports cap selections at 500 records. An omitted export selection retains the existing full-export behavior.
+- Added Node regression tests and wired them into frontend CI.
+- This is client-side input/resource hardening only. PostgreSQL RLS and constraints remain the authorization boundary; these checks do not replace server-side limits or pagination.
