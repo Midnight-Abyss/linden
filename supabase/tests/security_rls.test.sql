@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(13);
+SELECT plan(18);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -163,6 +163,49 @@ SELECT throws_ok(
     'P0001',
     'Profile privilege fields can only be changed by a trusted administrator',
     'An authenticated user cannot deactivate their own profile'
+);
+
+
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.user_profiles
+      WHERE id = '10000000-0000-4000-8000-000000000004'),
+    1,
+    'An inactive user can still read their own profile to learn their account state'
+);
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.customers
+      WHERE id = '20000000-0000-4000-8000-000000000001'),
+    0,
+    'An inactive user cannot read CRM customers'
+);
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.leads
+      WHERE id = '30000000-0000-4000-8000-000000000001'),
+    0,
+    'An inactive user cannot read CRM leads'
+);
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.activities
+      WHERE id = '40000000-0000-4000-8000-000000000001'),
+    0,
+    'An inactive user cannot read CRM activities'
+);
+
+SELECT throws_ok(
+    $q$INSERT INTO public.customers (id, name, created_by)
+      VALUES (
+        '20000000-0000-4000-8000-000000000002',
+        'Inactive user write attempt',
+        auth.uid()
+      )$q$,
+    '42501',
+    'new row violates row-level security policy for table "customers"',
+    'An inactive user cannot create CRM customers'
 );
 
 SELECT * FROM finish();
