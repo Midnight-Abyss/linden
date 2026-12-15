@@ -19,6 +19,9 @@ export function validateSupabaseBrowserConfig(urlValue, keyValue) {
   if (url.username || url.password || url.search || url.hash) {
     throw new TypeError("Supabase URL must not contain credentials, query parameters or fragments");
   }
+  if (url.pathname !== "/") {
+    throw new TypeError("Supabase browser URL must identify the project origin, not an API path");
+  }
 
   if (keyValue.startsWith(SECRET_KEY_PREFIX) || keyValue.toLowerCase().includes("service_role")) {
     throw new TypeError("A Supabase secret/service-role key must never be exposed to browser code");
