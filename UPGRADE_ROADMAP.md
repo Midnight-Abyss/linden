@@ -141,3 +141,10 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 ## CI reproducibility note — 2026-12-14
 
 - The repository does not currently contain a committed npm lockfile. CI therefore retains `npm install`; `npm ci` is not valid until a lockfile is generated, reviewed and committed. This remains a reproducibility gap rather than silently generating a lockfile during CI.
+
+
+## Implementation update — 2026-12-15 (Supabase project-origin validation)
+
+- Browser Supabase configuration now rejects URL path suffixes and accepts only the project origin (root path), preventing accidental use of a REST/Auth endpoint path as the SDK base URL.
+- Added regression coverage for a URL containing `/rest/v1`.
+- Existing HTTPS, local-development, credential, query/fragment and public-key checks remain in force. This does not replace database RLS or provisioned multi-tenant integration testing.
