@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeUuidBatch, validateLeadStatus } from "../src/utils/inputGuards.mjs";
+
+const idA = "8a6c1349-bc31-4876-b7bd-c89ead795781";
+const idB = "1b9bbafe-88a8-4a75-b5bf-7f25cf5af41e";
+
+test("normalizes UUID batches and removes duplicates", () => {
+  assert.deepEqual(normalizeUuidBatch([idA, idB, idA.toUpperCase()]), [idA, idB]);
+});
+
+test("rejects non-arrays, empty batches, oversized batches and malformed UUIDs", () => {
+  assert.throws(() => normalizeUuidBatch(idA), /non-empty array/);
+  assert.throws(() => normalizeUuidBatch([]), /non-empty array/);
+  assert.throws(() => normalizeUuidBatch(Array(101).fill(idA)), /at most 100/);
+  assert.throws(() => normalizeUuidBatch(["not-a-uuid"]), /valid UUIDs/);
+});
+
+test("allows a separately configured export batch ceiling", () => {
+  assert.equal(normalizeUuidBatch([idA], { maxItems: 500 }).length, 1);
+});
+
+test("accepts only database-defined lead statuses", () => {
+  for (const status of ["new", "contacted", "qualified", "converted", "lost"]) {
+    assert.equal(validateLeadStatus(status), status);
+  }
+  assert.throws(() => validateLeadStatus("admin"), /supported CRM statuses/);
+  assert.throws(() => validateLeadStatus(null), /supported CRM statuses/);
+});
