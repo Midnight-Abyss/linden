@@ -180,3 +180,10 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - The trigger now permits only the exact actor-reference nullification when every other audit-event field is unchanged. Direct updates, deletes and truncation remain rejected.
 - Added a database regression that deletes an actor after customer lifecycle events and verifies the three historical records remain while their actor references become null.
 - This preserves audit history without retaining a dangling auth-user reference. Privileged database administrators remain outside the protection boundary of application-level append-only triggers.
+
+
+## Security update — 2026-12-15 (audit events during auth-user cascades)
+
+- Account deletion cascades to `user_profiles`; its audit trigger previously attempted to write the deleting user's JWT subject into `audit_events.actor_id` after the referenced `auth.users` row was no longer visible, violating the foreign key.
+- The audit trigger now checks whether the JWT actor still exists and records a NULL actor for cascade events after account removal. Existing audit records are retained, with their actor references nulled by the FK action.
+- Added an integration assertion that both customer history and the cascaded profile-deletion event remain valid after auth-user deletion.
