@@ -51,6 +51,8 @@ A React-based customer and lead management application backed by Supabase.
 
 6. Create users through the registration flow or a trusted administrator process. New registrations receive the least-privilege `member` role.
 
+**Dependency reproducibility note:** this repository currently has no committed npm lockfile, so use `npm install` as shown above. CI also uses `npm install`; `npm ci` is not supported until a lockfile is generated, reviewed and committed.
+
 ## Build and database security tests
 
 ```bash
