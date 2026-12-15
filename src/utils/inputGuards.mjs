@@ -1,0 +1,28 @@
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const LEAD_STATUSES = new Set(["new", "contacted", "qualified", "converted", "lost"]);
+
+export function normalizeUuidBatch(values, { maxItems = 100, fieldName = "IDs" } = {}) {
+  if (!Array.isArray(values) || values.length === 0 || values.length > maxItems) {
+    throw new TypeError(`${fieldName} must be a non-empty array of at most ${maxItems} items`);
+  }
+  const normalized = [];
+  const seen = new Set();
+  for (const value of values) {
+    if (typeof value !== "string" || !UUID_PATTERN.test(value)) {
+      throw new TypeError(`${fieldName} must contain only valid UUIDs`);
+    }
+    const id = value.toLowerCase();
+    if (!seen.has(id)) {
+      seen.add(id);
+      normalized.push(id);
+    }
+  }
+  return normalized;
+}
+
+export function validateLeadStatus(value) {
+  if (typeof value !== "string" || !LEAD_STATUSES.has(value)) {
+    throw new TypeError("Lead status must be one of the supported CRM statuses");
+  }
+  return value;
+}
