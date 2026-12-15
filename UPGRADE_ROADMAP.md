@@ -157,3 +157,9 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Customer bulk deletion caps selections at 100 records; explicit customer exports cap selections at 500 records. An omitted export selection retains the existing full-export behavior.
 - Added Node regression tests and wired them into frontend CI.
 - This is client-side input/resource hardening only. PostgreSQL RLS and constraints remain the authorization boundary; these checks do not replace server-side limits or pagination.
+
+## Implementation update — 2026-12-15 (UUID batch ceiling validation)
+
+- Validated the configurable UUID batch ceiling as a safe integer between 1 and 1,000 before iterating caller-supplied values.
+- Prevents invalid values such as booleans, fractions, NaN, infinity, zero, and unbounded caller-selected ceilings from weakening the batch-size contract.
+- Added regression tests for invalid ceilings while preserving the existing 500-item configured export case.
