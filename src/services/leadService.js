@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { normalizeUuidBatch, validateLeadStatus } from '../utils/inputGuards.mjs';
 
 export class LeadService {
   // Get all leads for the current user
@@ -176,7 +177,9 @@ export class LeadService {
         throw new Error('User not authenticated');
       }
 
-      const { data, error } = await supabase?.from('leads')?.update({ status: newStatus })?.in('id', leadIds)?.or(`created_by.eq.${user?.user?.id},assigned_to.eq.${user?.user?.id}`)?.select();
+      const safeLeadIds = normalizeUuidBatch(leadIds, { maxItems: 100, fieldName: 'Lead IDs' });
+      const safeStatus = validateLeadStatus(newStatus);
+      const { data, error } = await supabase?.from('leads')?.update({ status: safeStatus })?.in('id', safeLeadIds)?.or(`created_by.eq.${user?.user?.id},assigned_to.eq.${user?.user?.id}`)?.select();
 
       if (error) throw error;
       return data;
