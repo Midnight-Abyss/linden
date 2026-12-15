@@ -71,6 +71,21 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 BEGIN
+    -- The actor_id foreign key uses ON DELETE SET NULL so account deletion
+    -- can preserve the audit record without retaining a dangling user link.
+    -- Permit only that exact referential action; all event content remains
+    -- immutable to ordinary updates and deletes.
+    IF TG_OP = 'UPDATE'
+       AND OLD.actor_id IS NOT NULL
+       AND NEW.actor_id IS NULL
+       AND NEW.id IS NOT DISTINCT FROM OLD.id
+       AND NEW.entity_type IS NOT DISTINCT FROM OLD.entity_type
+       AND NEW.entity_id IS NOT DISTINCT FROM OLD.entity_id
+       AND NEW.operation IS NOT DISTINCT FROM OLD.operation
+       AND NEW.occurred_at IS NOT DISTINCT FROM OLD.occurred_at THEN
+        RETURN NEW;
+    END IF;
+
     RAISE EXCEPTION 'audit events are append-only' USING ERRCODE = '42501';
 END;
 $$;
