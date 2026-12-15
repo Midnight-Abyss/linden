@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { normalizeUuidBatch } from '../utils/inputGuards.mjs';
 
 export class CustomerService {
   // Get all customers for the current user
@@ -112,7 +113,8 @@ export class CustomerService {
         throw new Error('User not authenticated');
       }
 
-      const { error } = await supabase?.from('customers')?.delete()?.in('id', customerIds)?.eq('created_by', user?.user?.id);
+      const safeCustomerIds = normalizeUuidBatch(customerIds, { maxItems: 100, fieldName: 'Customer IDs' });
+      const { error } = await supabase?.from('customers')?.delete()?.in('id', safeCustomerIds)?.eq('created_by', user?.user?.id);
 
       if (error) throw error;
       return true;
@@ -182,8 +184,12 @@ export class CustomerService {
 
       let query = supabase?.from('customers')?.select('*')?.eq('created_by', user?.user?.id);
 
-      if (customerIds && customerIds?.length > 0) {
-        query = query?.in('id', customerIds);
+      if (customerIds !== null && customerIds !== undefined) {
+        if (!Array.isArray(customerIds) || customerIds.length === 0) {
+          throw new TypeError('Customer export IDs must be a non-empty array when provided');
+        }
+        const safeCustomerIds = normalizeUuidBatch(customerIds, { maxItems: 500, fieldName: 'Customer export IDs' });
+        query = query?.in('id', safeCustomerIds);
       }
 
       const { data, error } = await query;
