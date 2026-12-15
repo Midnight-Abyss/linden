@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(9);
+SELECT plan(10);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -135,6 +135,21 @@ SELECT is(
       ORDER BY id DESC LIMIT 1),
     'DELETE',
     'The final lifecycle event records DELETE'
+);
+
+-- Removing an account must preserve its audit history while the FK nulls
+-- actor_id. This exercises the exact update issued by ON DELETE SET NULL.
+RESET ROLE;
+DELETE FROM auth.users
+ WHERE id = '11000000-0000-4000-8000-000000000001';
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.audit_events
+      WHERE actor_id IS NULL
+        AND entity_type = 'customers'
+        AND entity_id = '21000000-0000-4000-8000-000000000001'),
+    3,
+    'Deleting the actor preserves prior events and nulls only actor_id'
 );
 
 SELECT * FROM finish();
