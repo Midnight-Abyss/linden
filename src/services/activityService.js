@@ -1,9 +1,11 @@
 import { supabase } from '../lib/supabase';
+import { validateBoundedInteger } from '../utils/inputGuards.mjs';
 
 export class ActivityService {
   // Get recent activities for dashboard
   static async getRecentActivities(limit = 10) {
     try {
+      limit = validateBoundedInteger(limit, { min: 1, max: 500, fieldName: 'Activity limit' });
       const { data: user } = await supabase?.auth?.getUser();
       if (!user?.user) {
         throw new Error('User not authenticated');
@@ -30,6 +32,7 @@ export class ActivityService {
   // Get activities for a specific customer
   static async getCustomerActivities(customerId, limit = 50) {
     try {
+      limit = validateBoundedInteger(limit, { min: 1, max: 500, fieldName: 'Activity limit' });
       const { data: user } = await supabase?.auth?.getUser();
       if (!user?.user) {
         throw new Error('User not authenticated');
@@ -55,6 +58,7 @@ export class ActivityService {
   // Get activities for a specific lead
   static async getLeadActivities(leadId, limit = 50) {
     try {
+      limit = validateBoundedInteger(limit, { min: 1, max: 500, fieldName: 'Activity limit' });
       const { data: user } = await supabase?.auth?.getUser();
       if (!user?.user) {
         throw new Error('User not authenticated');
@@ -139,6 +143,7 @@ export class ActivityService {
   // Get activity summary for dashboard metrics
   static async getActivitySummary(days = 30) {
     try {
+      days = validateBoundedInteger(days, { min: 1, max: 3650, fieldName: 'Summary days' });
       const { data: user } = await supabase?.auth?.getUser();
       if (!user?.user) {
         throw new Error('User not authenticated');
