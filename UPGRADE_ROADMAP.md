@@ -172,3 +172,11 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Rejects negative, fractional, non-finite, boolean, and oversized caller-controlled values instead of forwarding them to PostgREST or date arithmetic.
 - Added Node regression coverage for lower/upper boundaries and malformed values.
 - This is a client-side request bound; database-side pagination, RLS and server-enforced resource quotas remain required.
+
+
+## Security update — 2026-12-15 (audit retention on account deletion)
+
+- Fixed a referential-action conflict in the append-only audit table: deleting an auth user invokes the `actor_id ON DELETE SET NULL` foreign-key update, which the previous immutability trigger rejected.
+- The trigger now permits only the exact actor-reference nullification when every other audit-event field is unchanged. Direct updates, deletes and truncation remain rejected.
+- Added a database regression that deletes an actor after customer lifecycle events and verifies the three historical records remain while their actor references become null.
+- This preserves audit history without retaining a dangling auth-user reference. Privileged database administrators remain outside the protection boundary of application-level append-only triggers.
