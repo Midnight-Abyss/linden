@@ -29,3 +29,18 @@ export function validateLeadStatus(value) {
   }
   return value;
 }
+
+export function validateBoundedInteger(value, { min = 1, max, fieldName = "Value" } = {}) {
+  if (
+    !Number.isSafeInteger(min) ||
+    !Number.isSafeInteger(max) ||
+    min < 0 ||
+    max < min ||
+    !Number.isSafeInteger(value) ||
+    value < min ||
+    value > max
+  ) {
+    throw new TypeError(`${fieldName} must be a safe integer between ${min} and ${max}`);
+  }
+  return value;
+}
