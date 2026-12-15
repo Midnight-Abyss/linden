@@ -163,3 +163,10 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Validated the configurable UUID batch ceiling as a safe integer between 1 and 1,000 before iterating caller-supplied values.
 - Prevents invalid values such as booleans, fractions, NaN, infinity, zero, and unbounded caller-selected ceilings from weakening the batch-size contract.
 - Added regression tests for invalid ceilings while preserving the existing 500-item configured export case.
+
+
+## Validation update — 2026-12-15 (UUID batch resource boundaries)
+
+- Added boundary coverage for a batch exactly at the configured 1,000-item ceiling and for a batch one item over the ceiling.
+- The exact-limit test uses duplicate UUIDs to prove the resource ceiling is enforced before deduplication, so duplicates cannot be used to bypass the input-work bound.
+- Added a sparse-array regression to ensure holes are rejected as invalid identifiers rather than skipped.
