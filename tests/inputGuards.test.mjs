@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeUuidBatch, validateLeadStatus } from "../src/utils/inputGuards.mjs";
+import { normalizeUuidBatch, validateLeadStatus, validateBoundedInteger } from "../src/utils/inputGuards.mjs";
 
 const idA = "8a6c1349-bc31-4876-b7bd-c89ead795781";
 const idB = "1b9bbafe-88a8-4a75-b5bf-7f25cf5af41e";
@@ -52,4 +52,20 @@ test("rejects sparse UUID arrays rather than silently skipping holes", () => {
   const sparse = new Array(2);
   sparse[1] = idA;
   assert.throws(() => normalizeUuidBatch(sparse), /valid UUIDs/);
+});
+
+test("validates bounded query limits and summary windows", () => {
+  assert.equal(validateBoundedInteger(1, { min: 1, max: 500, fieldName: "Limit" }), 1);
+  assert.equal(validateBoundedInteger(500, { min: 1, max: 500, fieldName: "Limit" }), 500);
+  assert.equal(validateBoundedInteger(3650, { min: 1, max: 3650, fieldName: "Days" }), 3650);
+  for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, true, 501]) {
+    assert.throws(
+      () => validateBoundedInteger(value, { min: 1, max: 500, fieldName: "Limit" }),
+      /Limit must be a safe integer/
+    );
+  }
+  assert.throws(
+    () => validateBoundedInteger(3651, { min: 1, max: 3650, fieldName: "Days" }),
+    /Days must be a safe integer/
+  );
 });
