@@ -170,3 +170,11 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Added boundary coverage for a batch exactly at the configured 1,000-item ceiling and for a batch one item over the ceiling.
 - The exact-limit test uses duplicate UUIDs to prove the resource ceiling is enforced before deduplication, so duplicates cannot be used to bypass the input-work bound.
 - Added a sparse-array regression to ensure holes are rejected as invalid identifiers rather than skipped.
+
+
+## Implementation update — 2026-12-15 (bounded activity queries)
+
+- Added strict safe-integer validation for activity query limits (1–500) and summary windows (1–3,650 days) before authentication/network work.
+- Rejects negative, fractional, non-finite, boolean, and oversized caller-controlled values instead of forwarding them to PostgREST or date arithmetic.
+- Added Node regression coverage for lower/upper boundaries and malformed values.
+- This is a client-side request bound; database-side pagination, RLS and server-enforced resource quotas remain required.
