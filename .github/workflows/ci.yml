@@ -27,6 +27,8 @@ jobs:
         run: node --test tests/sessionGuard.test.mjs
       - name: Supabase browser configuration safety tests
         run: node --test tests/supabaseConfig.test.mjs
+      - name: CRM batch input guard tests
+        run: node --test tests/inputGuards.test.mjs
 
   database-security:
     runs-on: ubuntu-latest
