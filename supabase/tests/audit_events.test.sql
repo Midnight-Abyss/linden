@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(10);
+SELECT plan(11);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -150,6 +150,15 @@ SELECT is(
         AND entity_id = '21000000-0000-4000-8000-000000000001'),
     3,
     'Deleting the actor preserves prior events and nulls only actor_id'
+);
+
+SELECT is(
+    (SELECT count(*)::integer FROM public.audit_events
+      WHERE actor_id IS NULL
+        AND entity_type = 'user_profiles'
+        AND operation = 'DELETE'),
+    1,
+    'Cascaded profile deletion records an event without a dangling actor reference'
 );
 
 SELECT * FROM finish();
