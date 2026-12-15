@@ -36,3 +36,20 @@ test("rejects invalid configurable UUID batch ceilings", () => {
     );
   }
 });
+
+
+test("enforces the configured UUID batch ceiling before deduplication", () => {
+  const atLimit = Array(1000).fill(idA);
+  assert.deepEqual(normalizeUuidBatch(atLimit, { maxItems: 1000 }), [idA]);
+  assert.throws(
+    () => normalizeUuidBatch([...atLimit, idB], { maxItems: 1000 }),
+    /at most 1000 items/
+  );
+});
+
+
+test("rejects sparse UUID arrays rather than silently skipping holes", () => {
+  const sparse = new Array(2);
+  sparse[1] = idA;
+  assert.throws(() => normalizeUuidBatch(sparse), /valid UUIDs/);
+});
