@@ -29,6 +29,13 @@ test("rejects service-role keys and non-public JWT roles", () => {
   );
 });
 
+test("rejects Supabase URLs that include an API path suffix", () => {
+  assert.throws(
+    () => validateSupabaseBrowserConfig("https://project.supabase.co/rest/v1", anonJwt()),
+    /project origin, not an API path/
+  );
+});
+
 test("rejects insecure non-local URLs and URL credentials", () => {
   assert.throws(
     () => validateSupabaseBrowserConfig("http://project.supabase.co", anonJwt()),
