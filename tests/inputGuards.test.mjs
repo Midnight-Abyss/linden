@@ -27,3 +27,12 @@ test("accepts only database-defined lead statuses", () => {
   assert.throws(() => validateLeadStatus("admin"), /supported CRM statuses/);
   assert.throws(() => validateLeadStatus(null), /supported CRM statuses/);
 });
+
+test("rejects invalid configurable UUID batch ceilings", () => {
+  for (const maxItems of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, true, 1001]) {
+    assert.throws(
+      () => normalizeUuidBatch([idA], { maxItems }),
+      /maxItems must be a positive integer/
+    );
+  }
+});
