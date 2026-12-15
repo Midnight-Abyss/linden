@@ -2,6 +2,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const LEAD_STATUSES = new Set(["new", "contacted", "qualified", "converted", "lost"]);
 
 export function normalizeUuidBatch(values, { maxItems = 100, fieldName = "IDs" } = {}) {
+  if (!Number.isSafeInteger(maxItems) || maxItems < 1 || maxItems > 1000) {
+    throw new TypeError("maxItems must be a positive integer no greater than 1000");
+  }
   if (!Array.isArray(values) || values.length === 0 || values.length > maxItems) {
     throw new TypeError(`${fieldName} must be a non-empty array of at most ${maxItems} items`);
   }
