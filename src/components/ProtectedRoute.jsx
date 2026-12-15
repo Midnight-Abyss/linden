@@ -3,13 +3,17 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, userProfile, profileLoading, loading } = useAuth();
 
-  if (loading) {
+  if (loading || (isAuthenticated && profileLoading)) {
     return <div className="min-h-screen flex items-center justify-center">Checking session…</div>;
   }
 
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (userProfile?.is_active !== true) {
+    return <Navigate to="/login" replace state={{ accountDisabled: true }} />;
+  }
+  return children;
 };
 
 export default ProtectedRoute;
