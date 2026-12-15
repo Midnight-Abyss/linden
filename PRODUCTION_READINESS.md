@@ -6,7 +6,7 @@
 ## What is established
 - Supabase row-level security is used for tenant/user data boundaries.
 - Inactive-user access is guarded in database policy and frontend routing, with SQL regression coverage.
-- Current branch head: `0f2acb878419fb9cd69a2b6a7485b7fcd552b6e9`.
+- Current branch head: `01456aaa2cb604b19983bbf55061a87bf2e23685`.
 
 ## Remaining Tier 4 gates
 1. Independently review every table, view, RPC and storage bucket for RLS coverage, privilege escalation and service-role exposure.
