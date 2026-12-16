@@ -7,7 +7,7 @@
 - Supabase row-level security is the authoritative boundary for user-owned customer, lead and activity data; frontend route guards are not treated as authorization.
 - SQL migrations assign privileged roles through trusted database logic, preserve creator/assignee invariants, prevent inactive users from reading or mutating CRM records, and keep audit events append-only. All public SECURITY DEFINER functions are being standardized on the explicit `pg_catalog, public, pg_temp` search path by a forward migration, with a catalog-wide pgTAP assertion.
 - Local Supabase/PostgreSQL integration tests exercise cross-user visibility, ownership/reassignment, inactive-user restrictions, role escalation and audit-event actor/deletion behavior.
-- The database suite contains 33 pgTAP assertions across `security_rls.test.sql` and `audit_events.test.sql`, including active-user helper grants and pinned security-definer search path; CI also builds the frontend and runs session-generation, Supabase configuration and input-guard tests. Exact-head CI run `49660047034` passed frontend build and database-security jobs with all 32 pgTAP assertions.
+- The database suite contains 33 pgTAP assertions across `security_rls.test.sql` and `audit_events.test.sql`, including active-user helper grants and pinned security-definer search path; CI also builds the frontend and runs session-generation, Supabase configuration and input-guard tests. Exact-head CI run `49740264016` passed frontend build and database-security jobs with all 33 pgTAP assertions, including catalog-wide SECURITY DEFINER search-path verification.
 - Exact-head CI run `49644073243` passed frontend and database-security jobs.
 - Assessed source revision: `2acf5f5071114031c25ac0ac15c165db74b09e7a`.
 
