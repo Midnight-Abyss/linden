@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(22);
 
 INSERT INTO auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -224,6 +224,23 @@ SELECT ok(
        FROM pg_proc
       WHERE oid = 'public.is_active_authenticated_user()'::regprocedure),
     'Security-definer authorization helper pins a trusted search path'
+);
+
+
+SELECT is(
+    (
+        SELECT count(*)::integer
+          FROM pg_proc AS p
+          JOIN pg_namespace AS n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'public'
+           AND p.prosecdef
+           AND (
+               p.proconfig IS NULL
+               OR NOT p.proconfig @> ARRAY['search_path=pg_catalog, public, pg_temp']
+           )
+    ),
+    0,
+    'Every public SECURITY DEFINER function pins the trusted search path'
 );
 
 SELECT * FROM finish();
