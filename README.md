@@ -8,7 +8,7 @@ A React-based customer and lead management application backed by Supabase.
 ## Current capabilities
 
 - Customer and lead management screens and dashboard summaries
-- A customer details screen that currently shows **hard-coded sample data**, not your database. It is also the page served at `/`; use `/dashboard` for live data
+- A customer details screen that currently shows **hard-coded sample data**, not your database. It is labelled as sample data in the app. `/` opens the dashboard
 - Supabase email/password authentication
 - Authenticated route guards
 - Per-user data access enforced by Supabase Row Level Security (RLS)

@@ -291,6 +291,11 @@ const CustomerDetails = () => {
           <span className="text-gray-900">{customer?.name}</span>
         </nav>
 
+        <div role="note" className="mb-6 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Sample data: this page is not connected to your database. It shows the same example
+          customer, leads and activity for every record, and changes made here are not saved.
+        </div>
+
         {/* Back Button */}
         <div className="mb-6">
           <Button

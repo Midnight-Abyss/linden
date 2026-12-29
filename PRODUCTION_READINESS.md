@@ -24,7 +24,7 @@
 3. Add migration-upgrade rehearsal from representative prior schemas, rollback strategy, backup/restore tests and data-retention controls.
 4. Add production observability, audit-event integrity, alerting, incident response and dependency/supply-chain controls.
 5. Complete external security review and test tenant isolation under concurrent and adversarial access patterns.
-6. Replace the hard-coded sample data on the customer details screen (also served at `/`) with real queries.
+6. Replace the hard-coded sample data on the customer details screen (currently labelled as sample data) with real queries.
 
 ## Release boundary
 Frontend route guards are not an authorization boundary. Database policies and server-side privilege separation must remain authoritative. CI passing does not prove the deployed Supabase project has the same policies, secrets or configuration as the repository.
