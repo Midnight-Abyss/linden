@@ -7,8 +7,8 @@ A React-based customer and lead management application backed by Supabase.
 
 ## Current capabilities
 
-- Customer and lead management screens
-- Customer activity timelines and dashboard summaries
+- Customer and lead management screens and dashboard summaries
+- A customer details screen that currently shows **hard-coded sample data**, not your database. It is also the page served at `/`; use `/dashboard` for live data
 - Supabase email/password authentication
 - Authenticated route guards
 - Per-user data access enforced by Supabase Row Level Security (RLS)
@@ -16,7 +16,7 @@ A React-based customer and lead management application backed by Supabase.
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 20 or newer (verified locally with Node 24)
 - npm
 - A Supabase project
 
@@ -25,7 +25,7 @@ A React-based customer and lead management application backed by Supabase.
 1. Clone the repository and install dependencies:
 
    ```bash
-   npm install
+   npm ci
    ```
 
 2. Create a local environment file:
@@ -49,14 +49,15 @@ A React-based customer and lead management application backed by Supabase.
    npm run start
    ```
 
-6. Create users through the registration flow or a trusted administrator process. New registrations receive the least-privilege `member` role.
+   The dev server listens on port 4028 on all network interfaces. Without both `VITE_SUPABASE_*` values the app fails at load.
 
-**Dependency reproducibility note:** this repository currently has no committed npm lockfile, so use `npm install` as shown above. CI also uses `npm install`; `npm ci` is not supported until a lockfile is generated, reviewed and committed.
+6. Create users through the registration flow or a trusted administrator process. New registrations receive the least-privilege `member` role.
 
 ## Build and database security tests
 
 ```bash
 npm run build
+node --test tests/*.test.mjs
 npm run serve
 ```
 
